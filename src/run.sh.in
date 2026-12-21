@@ -18,12 +18,14 @@ lists=$(realpath -- "${FLO_LIST_DIR:?Set FLO_LIST_DIR to the directory of input 
 # Match non-hidden regular files in bytewise filename order.
 export LC_ALL=C
 shopt -s nullglob
-files=()
+# Stop at the Nth file, like head -n "$id" | tail -n 1, without splitting paths.
+count=0
 for path in "$lists"/*; do
-  if [[ -f $path ]]; then files+=("$path"); fi
+  [[ -f $path ]] || continue
+  (( ++count == id )) && break
 done
-(( id <= ${#files[@]} )) || fail "Task $id exceeds the number of lists (${#files[@]})"
-list=${files[id-1]}
+(( count == id )) || fail "Task $id exceeds the number of lists ($count)"
+list=$path
 efficiency=${FLO_EFFICIENCY_FILE:-$project/calib/efficiency/efficiency_pT_y.2026.12.14.root}
 args=("$list" "$(realpath -- "$efficiency")")
 if [[ $stage == correlations ]]; then
@@ -40,5 +42,9 @@ mkdir -p -- "$out"
 cd -- "$out"
 [[ ! -e corr.root ]] || fail "Refusing to overwrite $PWD/corr.root"
 echo "Task $id: $list -> $PWD/corr.root"
-"$runner" "$project/macro/flow/run8_mc_proton_${stage}.cc" "${args[@]}"
+cmd=("$runner" "$project/macro/flow/run8_mc_proton_${stage}.cc" "${args[@]}")
+printf 'Running'
+printf ' %q' "${cmd[@]}"
+printf '\n'
+"${cmd[@]}"
 [[ -s corr.root ]] || fail "Macro produced no corr.root"

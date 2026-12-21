@@ -36,6 +36,11 @@ target_compile_definitions(flo PRIVATE CLING_PATHS="${cling_paths}"
 enable_testing()
 add_test(NAME smoke COMMAND flo ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.C "two words" "a\"b" "")
 
+add_test(NAME macro_paths COMMAND flo ${CMAKE_CURRENT_SOURCE_DIR}/tests/macro_paths.cc
+  "/scratch1/example/flo_env/batch/bmn_jam2_md2/093.list"
+  "/scratch1/example/flo_env/calib/efficiency/efficiency_pT_y.2026.12.14.root"
+  "/scratch1/example/flo_env/calib/geometry/full_geometry.root")
+
 # Slurm opens the log before the job script starts.
 file(MAKE_DIRECTORY "${PROJECT_SOURCE_DIR}/batch/log")
 foreach(stage fill correlations)
