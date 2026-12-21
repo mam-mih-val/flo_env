@@ -41,17 +41,20 @@ separately.
 
 ## Slurm arrays
 
-CMake generates two Bash scripts under the build directory in `batch/`.
-Activate the same ROOT environment before submission. The build, project,
+CMake generates both scripts in the project’s `batch/` directory from
+`src/run.sh.in`. Each configure step points them at that build’s `flo`.
+Both scripts use `#SBATCH --export=ALL` to inherit the exported variables
+from the shell that runs `sbatch`. Activate the same ROOT environment used
+for the build and export the job settings before submission. The build, project,
 input lists and data must be accessible on compute nodes. Use absolute data
 paths inside each list because jobs change working directory.
 
 ```bash
 export FLO_LIST_DIR=/path/to/lists
-sbatch --array=1-100 build/batch/run_fill.sh fill_run
+sbatch --array=1-100 batch/run_fill.sh fill_run
 # After preparing the combined calibration from fill results:
 export FLO_CALIB_FILE=/path/to/calibration.root
-sbatch --array=1-100 build/batch/run_correlations.sh correlations_run
+sbatch --array=1-100 batch/run_correlations.sh correlations_run
 ```
 
 Replace 100 with the number of lists. Task 1 reads the first non-hidden

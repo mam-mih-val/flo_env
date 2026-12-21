@@ -1,3 +1,4 @@
 /build*/
 /batch/log/
+/batch/run_*.sh
 /output/

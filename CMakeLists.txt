@@ -39,5 +39,5 @@ add_test(NAME smoke COMMAND flo ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.C "two w
 # Slurm opens the log before the job script starts.
 file(MAKE_DIRECTORY "${PROJECT_SOURCE_DIR}/batch/log")
 foreach(stage fill correlations)
-  configure_file(batch/run.sh.in "${PROJECT_BINARY_DIR}/batch/run_${stage}.sh" @ONLY)
+  configure_file(src/run.sh.in "${PROJECT_SOURCE_DIR}/batch/run_${stage}.sh" @ONLY)
 endforeach()

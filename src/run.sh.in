@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+#SBATCH --export=ALL
 #SBATCH --job-name=flo_@stage@
 #SBATCH --output="@PROJECT_SOURCE_DIR@/batch/log/@stage@_%A_%a.log"
 #SBATCH --error="@PROJECT_SOURCE_DIR@/batch/log/@stage@_%A_%a.log"
