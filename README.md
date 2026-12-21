@@ -38,3 +38,27 @@ Use `ris2::Correlation` for plots and `::Correlation<N>` for calc2 if
 both names are in scope. BM@N simulation helpers default to the bundled
 geometry. Supply experiment-specific macros, input and calibration files
 separately.
+
+## Slurm arrays
+
+CMake generates two Bash scripts under the build directory in `batch/`.
+Activate the same ROOT environment before submission. The build, project,
+input lists and data must be accessible on compute nodes. Use absolute data
+paths inside each list because jobs change working directory.
+
+```bash
+export FLO_LIST_DIR=/path/to/lists
+sbatch --array=1-100 build/batch/run_fill.sh fill_run
+# After preparing the combined calibration from fill results:
+export FLO_CALIB_FILE=/path/to/calibration.root
+sbatch --array=1-100 build/batch/run_correlations.sh correlations_run
+```
+
+Replace 100 with the number of lists. Task 1 reads the first non-hidden
+regular file in C locale filename order. Zero-pad numeric filenames and
+keep the list directory unchanged while the array runs. Set
+`FLO_EFFICIENCY_FILE` to override `calib/efficiency/efficiency_pT_y.2026.12.14.root`.
+The only script argument names a directory relative to the project's
+`output/`. Each task creates `output/<name>/<task-id>/corr.root` and refuses
+to overwrite an existing result. Logs go to `batch/log/<stage>_<job-id>_<task-id>.log`
+in the source tree. Calibration merging is a separate step.

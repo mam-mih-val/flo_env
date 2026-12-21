@@ -35,3 +35,9 @@ target_compile_definitions(flo PRIVATE CLING_PATHS="${cling_paths}"
   CALCULATOR_LIB="$<TARGET_FILE:Calculator>" CORRECTION_LIB="$<TARGET_FILE:QnToolsCorrection>")
 enable_testing()
 add_test(NAME smoke COMMAND flo ${CMAKE_CURRENT_SOURCE_DIR}/tests/smoke.C "two words" "a\"b" "")
+
+# Slurm opens the log before the job script starts.
+file(MAKE_DIRECTORY "${PROJECT_SOURCE_DIR}/batch/log")
+foreach(stage fill correlations)
+  configure_file(batch/run.sh.in "${PROJECT_BINARY_DIR}/batch/run_${stage}.sh" @ONLY)
+endforeach()

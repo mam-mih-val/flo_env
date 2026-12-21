@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=flo_@stage@
+#SBATCH --output="@PROJECT_SOURCE_DIR@/batch/log/@stage@_%A_%a.log"
+#SBATCH --error="@PROJECT_SOURCE_DIR@/batch/log/@stage@_%A_%a.log"
+set -euo pipefail
+
+fail() { echo "$*" >&2; exit 1; }
+[[ $# == 1 && $1 != /* && -n $1 && /$1/ != */../* ]] || fail "Usage: $0 relative-output-directory"
+project='@PROJECT_SOURCE_DIR@'
+runner='@PROJECT_BINARY_DIR@/flo'
+stage=@stage@
+id=${SLURM_ARRAY_TASK_ID:?Submit as a Slurm array starting at 1}
+[[ $id =~ ^[1-9][0-9]*$ ]] || fail "Expected a positive task ID"
+lists=$(realpath -- "${FLO_LIST_DIR:?Set FLO_LIST_DIR to the directory of input lists}")
+[[ -d $lists && -r $lists && -x $lists ]] || fail "Cannot access $lists"
+
+# Match non-hidden regular files in bytewise filename order.
+export LC_ALL=C
+shopt -s nullglob
+files=()
+for path in "$lists"/*; do
+  if [[ -f $path ]]; then files+=("$path"); fi
+done
+(( id <= ${#files[@]} )) || fail "Task $id exceeds the number of lists (${#files[@]})"
+list=${files[id-1]}
+efficiency=${FLO_EFFICIENCY_FILE:-$project/calib/efficiency/efficiency_pT_y.2026.12.14.root}
+args=("$list" "$(realpath -- "$efficiency")")
+if [[ $stage == correlations ]]; then
+  calibration=$(realpath -- "${FLO_CALIB_FILE:?Set FLO_CALIB_FILE to the ROOT file with fill means and covariances}")
+  args+=("$calibration")
+fi
+args+=("$project/calib/geometry/full_geometry.root")
+for path in "${args[@]}"; do
+  [[ -f $path && -r $path ]] || fail "Cannot read $path"
+done
+
+out="$project/output/$1/$id"
+mkdir -p -- "$out"
+cd -- "$out"
+[[ ! -e corr.root ]] || fail "Refusing to overwrite $PWD/corr.root"
+echo "Task $id: $list -> $PWD/corr.root"
+"$runner" "$project/macro/flow/run8_mc_proton_${stage}.cc" "${args[@]}"
+[[ -s corr.root ]] || fail "Macro produced no corr.root"
