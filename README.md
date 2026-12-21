@@ -1,6 +1,6 @@
 # flo_env
 
-Build once per setup with CMake 3.20+, Git, a C++17 compiler and ROOT
+Build once per setup with CMake 3.18+, Git, a C++17 compiler and ROOT
 (including MathMore, Geom and ROOTDataFrame). Activate ROOT first.
 
 ```sh
