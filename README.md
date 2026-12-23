@@ -66,3 +66,27 @@ The only script argument names a directory relative to the project's
 correlations writes `correlations.root`. Each stage refuses
 to overwrite an existing result. Logs go to `batch/log/<stage>_<job-id>_<task-id>.log`
 in the source tree. Calibration merging is a separate step.
+
+## Run 8 calculations and plots
+
+Run from the project directory with the combined correlations file available.
+These commands recreate the named output files. Use output paths distinct
+from all inputs. The v2 calculation uses the resolutions produced by R1.
+
+```sh
+build/flo macro/calculations/R1_run8.cpp correlations.root R1.root
+build/flo macro/calculations/v1_run8.cpp correlations.root v1.root
+build/flo macro/calculations/v2_run8.cpp correlations.root R1.root v2.root
+```
+
+For the v1 plots, supply a model file containing the truth correlations
+`tru_proton_psi_rp_x1x1` and `tru_proton_psi_rp_y1y1`. Each plot accepts
+two input paths, an optional output path (defaults to the macro name with
+a `.png` extension), and an optional trusted ROOT style macro.
+
+```sh
+build/flo macro/draw/R1_centrality.cc R1.root correlations.root
+build/flo macro/draw/v1_dd_tru_rec_pT.cc correlations.root model.root
+build/flo macro/draw/v1_dd_tru_rec_y.cc correlations.root model.root
+build/flo macro/draw/v1_planes_pT_y.cc v1.root model.root
+```
