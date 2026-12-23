@@ -101,10 +101,40 @@ The standard v1 results are retained.
 
 By default the script creates a new directory next to the input, e.g.
 `correlations_report/`. It refuses to overwrite an existing directory.
-It writes `R1.root`, `v1.root`, `v2.root`, five PNGs and a five-page
-`report.pdf`. The last two pages show module v1 with the reaction-plane
-and subevent resolutions, respectively. The supplied plots
-cover R1 and v1. The v2 results are stored in the ROOT file.
+It writes `R1.root`, `v1.root`, `v2.root`, one PNG per page and a combined
+`report.pdf`. The 15 standard pages include the cover, proton and Q-vector
+means, initial versus PCA correlations, double-differential RP comparisons,
+resolutions, and v1 and v2 for each normalization. QA histograms from
+`qa/` add one page per four plots. The display groups 100000-bin QA maps
+into 1000 bins along that axis. The input is unchanged.
+
+New batch jobs record the production git revision and efficiency path.
+The cover also shows the git revision at report time. For older files or
+a relocated efficiency map, set `FLO_EFFICIENCY_FILE` to the original file
+containing `h2_efficiency_2212_good`. Missing metadata and components
+(including Tpos/Tneg means in older jobs) are labeled as unavailable.
+
+### Combining truth files
+
+Use a single model with both harmonics or set `FLO_V2_MODEL_FILE` for a
+separate v2 reference. To combine the two JAM2 files, run
+
+```sh
+build/flo macro/calculations/combine_models.cc jam2.2026.12.03.h8.root bmn.jam2.2026.09.31.h2.v2.root jam2_model.root
+./process correlations.root jam2_model.root
+```
+
+The first file supplies the primary v1 reference. The second adds v2 and
+other unique containers. Its duplicate v1 keys go under `alternate_v1/`.
+The model is a reference. The first argument to `process` still needs to
+contain the measured module and subevent correlations.
+
+The comparison panels show x and y separately. Reaction-plane components
+use twice the measured Cartesian product. The four signed v2 terms in
+the calculator are plotted separately against the corresponding x2 or y2
+model component. The rapidity and transverse momentum projections use
+10–40% centrality. The other integrated selections are 0.5–1 in rapidity
+and 0.4–1.5 GeV/c in transverse momentum.
 
 ## Run 8 calculations and plots
 

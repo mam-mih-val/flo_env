@@ -1,12 +1,15 @@
 #include "calculations/R1_run8.cpp"
 #include "calculations/v1_run8.cpp"
 #include "calculations/v2_run8.cpp"
-#include "draw/R1_centrality.cc"
-#include "draw/v1_dd_tru_rec_pT.cc"
-#include "draw/v1_dd_tru_rec_y.cc"
-#include "draw/v1_planes_pT_y.cc"
+#include "draw/report_qa.cc"
+#include "draw/vector_qa.cc"
+#include "draw/reaction_plane.cc"
+#include "draw/resolution_check.cc"
+#include "draw/flow_comparison.cc"
 
-void report(std::string input, std::string model) {
+void report(std::string input, std::string model, std::string model2 = "",
+            std::string efficiency = "", std::string revision = "unavailable") {
+  if (model2.empty()) model2 = model;
   gROOT->SetBatch(true);
   try {
     {
@@ -25,12 +28,15 @@ void report(std::string input, std::string model) {
     R1_run8(input);
     v1_run8(input);
     v2_run8(input);
-    // ROOT opens the multipage file on '(' and closes it on ')'.
-    R1_centrality("R1.root", input, "R1_centrality.png", "", "report.pdf(");
-    v1_dd_tru_rec_pT(input, model, "v1_dd_tru_rec_pT.png", "", "report.pdf");
-    v1_dd_tru_rec_y(input, model, "v1_dd_tru_rec_y.png", "", "report.pdf");
-    v1_planes_pT_y("v1.root", model, "v1_planes_pT_y.png", "", "report.pdf");
-    v1_planes_pT_y("v1.root", model, "v1_planes_subevent.png", "", "report.pdf)", true);
+    report_qa(input,efficiency,revision,model,model2);
+    vector_qa(input);
+    reaction_plane(input,model,1);
+    reaction_plane(input,model2,2);
+    resolution_check(input);
+    flow_comparison(model,model2,false);
+    flow_comparison(model,model2,true);
+    TCanvas close_pdf("close_pdf","",800,600);
+    close_pdf.Print("report.pdf]");
   } catch (const std::exception& e) {
     std::cerr << "Report failed: " << e.what() << std::endl;
     gSystem->Exit(1);

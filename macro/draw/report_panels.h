@@ -1,0 +1,102 @@
+#pragma once
+#include "ris2.h"
+#include <TMultiGraph.h>
+#include <TLegend.h>
+#include <TCanvas.h>
+#include <TLatex.h>
+#include <TSystem.h>
+#include <TStyle.h>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace run8 {
+using std::string;
+struct Curve {
+  TFile* file;
+  string key, label;
+  double scale = 1.;
+};
+using Curves = std::vector<Curve>;
+const std::vector<Qn::AxisD> axes{
+  {"y", std::vector<double>{0,.2,.4,.5,.6,.7,.8,.9,1}},
+  {"pT", std::vector<double>{0,.2,.4,.5,.6,.8,1,1.5}},
+  {"centrality",6,0,60}
+};
+const string xtitle[] = {"y_{cm}", "p_{T} (GeV/c)", "Centrality (%)"};
+const string cuts[] = {"10-40%   /   0.4 < pT < 1.5", "10-40%   /   0.5 < y < 1", "0.5 < y < 1   /   0.4 < pT < 1.5"};
+struct Page {
+  // The canvas is destroyed first, before the plotted objects.
+  std::vector<std::unique_ptr<TMultiGraph>> graphs;
+  std::vector<std::unique_ptr<TLegend>> legends;
+  TCanvas canvas;
+  Page(int cols,int rows) : canvas("report_page","",cols*570,rows*480) {
+    canvas.Divide(cols,rows,.003,.003);
+  }
+
+  void panel(int pad, string title, int axis, const Curves& curves,
+             const std::vector<Qn::AxisD>& selection = {}) {
+    canvas.cd(pad);
+    gPad->SetMargin(.16,.045,.14,.24);
+    gPad->SetGridy();
+    auto& graph = *graphs.emplace_back(std::make_unique<TMultiGraph>());
+    auto& legend = *legends.emplace_back(std::make_unique<TLegend>(.09,.78,.98,.88));
+    legend.SetBorderSize(0);
+    legend.SetTextSize(.031);
+    legend.SetNColumns(curves.size()>3 ? (curves.size()+1)/2 : curves.size());
+    int colors[] = {kBlue+2,kRed+1,kTeal+3,kViolet+1,kOrange+7};
+    int i=0;
+    for (const auto& curve : curves) {
+      int index=i++;
+      if (!curve.file->Get(curve.key.c_str())) {
+        legend.AddEntry((TObject*)nullptr,(curve.label+" missing").c_str(),"");
+        continue;
+      }
+      ris2::Result<ris2::Correlation> r(ris2::MakeDataContainer(curve.file,curve.key));
+      r.Rebin(selection).Project({axes[axis]}).Scale(curve.scale);
+      auto points=r.GetPoints();
+      points->SetMarkerColor(colors[index%5]);
+      points->SetLineColor(colors[index%5]);
+      points->SetMarkerStyle(20+index);
+      points->SetMarkerSize(1.0);
+      graph.Add(points,"P");
+      legend.AddEntry(points,curve.label.c_str(),"p");
+    }
+    if (graph.GetListOfGraphs()) {
+      graph.SetTitle((";"+xtitle[axis]+";").c_str());
+      graph.Draw("A");
+      graph.GetXaxis()->SetTitleSize(.048);
+      graph.GetXaxis()->SetLabelSize(.04);
+      graph.GetYaxis()->SetLabelSize(.038);
+    }
+    legend.Draw();
+    TLatex t;
+    t.SetNDC();
+    t.SetTextFont(42);
+    t.SetTextColor(kBlue+3);
+    t.SetTextSize(.041);
+    t.DrawLatex(.09,.925,title.c_str());
+  }
+
+  void row(int n, string title, const Curves& curves) {
+    for (int i=0;i<3;++i) {
+      std::vector<Qn::AxisD> limits;
+      if (i!=0) limits.emplace_back("y",1,.5,1.);
+      if (i!=1) limits.emplace_back("pT",1,.4,1.5);
+      if (i!=2) limits.emplace_back("centrality",1,10.,40.);
+      panel(3*n+i+1,title+"   |   "+cuts[i],i,curves,limits);
+    }
+  }
+  void print(string name,string pdf="report.pdf") {
+    canvas.Print((name+".png").c_str());
+    if (gSystem->AccessPathName((name+".png").c_str())) throw std::runtime_error(name);
+    canvas.Print(pdf.c_str());
+  }
+};
+
+inline Curves truth(TFile& model, int n) {
+  string s=std::to_string(n);
+  return {{&model,"tru_proton_psi_rp_x"+s+"x"+s,"Model xx",2},
+          {&model,"tru_proton_psi_rp_y"+s+"y"+s,"Model yy",2}};
+}
+}

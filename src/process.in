@@ -8,7 +8,13 @@ macro='@PROJECT_SOURCE_DIR@/macro/report.cc'
 [[ -x $runner ]] || fail "Build $runner first"
 input=$(realpath -- "${1:-correlations.root}")
 model=$(realpath -- "${2:-${FLO_MODEL_FILE:-$input}}")
-for path in "$input" "$model"; do
+model2=$(realpath -- "${FLO_V2_MODEL_FILE:-$model}")
+efficiency=
+if [[ -n ${FLO_EFFICIENCY_FILE:-} ]]; then
+  efficiency=$(realpath -e -- "$FLO_EFFICIENCY_FILE")
+fi
+revision=$(git -C '@PROJECT_SOURCE_DIR@' rev-parse HEAD 2>/dev/null || echo unavailable)
+for path in "$input" "$model" "$model2"; do
   [[ -f $path && -r $path && -s $path ]] || fail "Cannot read $path"
 done
 out=${3:-${input%.root}_report}
@@ -17,8 +23,10 @@ mkdir -- "$out" || fail "Choose a new report directory to avoid overwriting resu
 cd -- "$out"
 trap 'rmdir -- "$PWD" 2>/dev/null || true' EXIT
 echo "Processing $input with model $model in $PWD"
-"$runner" "$macro" "$input" "$model"
-for file in R1.root v1.root v2.root R1_centrality.png v1_dd_tru_rec_pT.png v1_dd_tru_rec_y.png v1_planes_pT_y.png v1_planes_subevent.png report.pdf; do
+"$runner" "$macro" "$input" "$model" "$model2" "$efficiency" "$revision"
+for file in R1.root v1.root v2.root report.pdf overview.png R1_centrality.png \
+  proton_means.png q_means.png proton_correlations.png v{1,2}_dd_tru_rec_{pT,y}.png \
+  v1_planes_{pT_y,subevent}.png v2_{psi_rp,subevent}_{x,y}.png; do
   [[ -s $file ]] || fail "Missing or empty $PWD/$file"
 done
 echo "Report ready in $PWD"

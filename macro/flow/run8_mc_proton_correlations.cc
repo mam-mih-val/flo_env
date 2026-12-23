@@ -2,6 +2,8 @@
 // Created by Misha on 3/7/2023.
 //
 
+#include <TNamed.h>
+#include <cstdlib>
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -240,6 +242,8 @@ void run8_mc_proton_correlations( std::string list, std::string str_effieciency_
     .AddCorrelation( CorrelationDecorator<qvector_t, qvector_t>{ std::vector<std::string>{"F2", "Tneg"}, {1, 1} }, qvector_weight, qvector_axes, Qn::Stat::WeightType::REFERENCE)
     .AddCorrelation( CorrelationDecorator<qvector_t, qvector_t>{ std::vector<std::string>{"F3", "Tneg"}, {1, 1} }, qvector_weight, qvector_axes, Qn::Stat::WeightType::REFERENCE)
 
+    .AddCorrelation( CorrelationDecorator<qvector_t>{ std::vector<std::string>{"Tpos"}, {1} }, qvector_weight, qvector_axes, Qn::Stat::WeightType::REFERENCE)
+    .AddCorrelation( CorrelationDecorator<qvector_t>{ std::vector<std::string>{"Tneg"}, {1} }, qvector_weight, qvector_axes, Qn::Stat::WeightType::REFERENCE)
     .AddCorrelation( CovarianceDecorator<qvector_t>{ "Tpos", { 1 } }, qvector_weight, qvector_axes, Qn::Stat::WeightType::REFERENCE)
     .AddCorrelation( CovarianceDecorator<qvector_t>{ "Tneg", { 1 } }, qvector_weight, qvector_axes, Qn::Stat::WeightType::REFERENCE)
 
@@ -312,6 +316,9 @@ void run8_mc_proton_correlations( std::string list, std::string str_effieciency_
   auto file_out = std::unique_ptr<TFile, std::function<void(TFile*)> >{ TFile::Open( "correlations.root", "RECREATE"), [](auto f){ f->Close(); } };
   handler.DumpCorrelations( file_out.get() );
   file_out->cd();
+  if (auto revision = std::getenv("FLO_PRODUCTION_REVISION"))
+    TNamed("production_revision", revision).Write();
+  TNamed("efficiency_file", str_effieciency_file.c_str()).Write();
   file_out->mkdir("qa");
   file_out->cd("qa");
   std::for_each( histo1d.begin(), histo1d.end(), []( auto h1 ){ h1->Write(); } );
