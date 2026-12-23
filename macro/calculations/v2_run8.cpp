@@ -44,7 +44,7 @@ void v2_run8(std::string input = "correlations.root", std::string resolution = "
     auto res_b_name = res_vectors[i][1];
     ++i;
 
-    auto proton_qa_qb = Correlation<8>( file, "/", std::vector{particle, name_qa, name_qb},
+    auto proton_qa_qb = Correlation<8>( file, "/", std::vector{particle, name_qa + "_mod", name_qb + "_mod"},
       std::array<std::string, 8>{
         "x2x1x1",
         "x2y1y1",
@@ -57,22 +57,26 @@ void v2_run8(std::string input = "correlations.root", std::string resolution = "
         "y2y1y1",
       }, "_" );
 
-    auto R1_a = Correlation<8>( file_res, "/resolutions", std::vector{res_a_name},
-      std::array<std::string, 8>{
-        "x1x1", "y1y1", "x1x1", "y1y1",
-        "x1x1", "y1y1", "x1x1", "y1y1",
-      }, "." );
-    auto R1_b = Correlation<8>( file_res, "/resolutions", std::vector{res_b_name},
-      std::array<std::string, 8>{
-        "x1x1", "y1y1", "y1y1", "x1x1",
-        "y1y1", "x1x1", "x1x1", "y1y1",
-      }, "." );
+    auto save_v2 = [&](const std::string& first, const std::string& second, const std::string& method) {
+      auto R1_a = Correlation<8>( file_res, "/resolutions", std::vector{first},
+        std::array<std::string, 8>{
+          "x1x1", "y1y1", "x1x1", "y1y1",
+          "x1x1", "y1y1", "x1x1", "y1y1",
+        }, "." );
+      auto R1_b = Correlation<8>( file_res, "/resolutions", std::vector{second},
+        std::array<std::string, 8>{
+          "x1x1", "y1y1", "y1y1", "x1x1",
+          "y1y1", "x1x1", "x1x1", "y1y1",
+        }, "." );
 
-    auto v2 = ( proton_qa_qb * tensor ) / ( R1_a * R1_b );
+      auto v2 = ( proton_qa_qb * tensor ) / ( R1_a * R1_b );
 
-    file_out->cd();
+      file_out->cd();
 
-    v2.Save("v2."+name_qa+"."+name_qb);
+      v2.Save("v2." + name_qa + "_mod." + name_qb + "_mod." + method);
+    };
+    save_v2(res_a_name, res_b_name, "subevent");
+    save_v2("R1." + name_qa + "_mod.psi_rp", "R1." + name_qb + "_mod.psi_rp", "psi_rp");
   }
 
   file_out->Close();

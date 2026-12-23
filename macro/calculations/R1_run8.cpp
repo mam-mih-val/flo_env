@@ -22,6 +22,12 @@ void R1_run8(std::string input = "correlations.root", std::string output = "R1.r
   file_out->mkdir("proton");
 
   for( auto qa : ep_vectors ){
+    // Each Cartesian reaction-plane component carries half the resolution.
+    auto module = qa + "_mod";
+    auto rp = Correlation<2>(file, "/", std::array{module, std::string("psi_rp")}, components, "_");
+    file_out->cd("resolutions");
+    (rp * 2).Save("R1." + module + ".psi_rp");
+
     auto res_v = Functions::VectorResolutions3S( file, "/", qa, res_vectors, components, "_" );
     for( auto R1 : res_v ) {
       file_out->cd("resolutions");

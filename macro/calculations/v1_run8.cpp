@@ -29,6 +29,11 @@ void v1_run8(std::string input = "correlations.root", std::string output = "v1.r
     // Correlation<2> proton_qa_psi( file, "/", std::vector{"pca_proton"s, qa, "psi_rp"s}, components_psi, "_");
     auto tru_R1 = Correlation<2>{ file, "/", std::array{qa, "psi_rp"s}, components, "_" };
     auto v1_tru_R = proton_qa / tru_R1;
+    const auto module = qa + "_mod";
+    Correlation<2> proton_mod(file, "/", std::array{"pca_proton"s, module}, components, "_");
+    Correlation<2> mod_rp(file, "/", std::array{module, "psi_rp"s}, components, "_");
+    file_out->cd("proton");
+    (proton_mod / mod_rp).Save("v1." + module + ".psi_rp");
     // auto v1_psi_tru_R = proton_qa_psi * std::array{2., -2.} / tru_R1;
     file_out->cd("resolutions");
     tru_R1.Save( "R1."+qa+".psi_rp" );
@@ -45,6 +50,7 @@ void v1_run8(std::string input = "correlations.root", std::string output = "v1.r
 
       file_out->cd("proton");
       v1_proton.Save("v1."+R1.Title());
+      (proton_mod * 2 / R1).Save("v1.mod." + R1.Title());
       file_out->cd("proton_psi");
       // v1_proton_psi.Save("v1."+R1.Title());
     }
@@ -60,6 +66,7 @@ void v1_run8(std::string input = "correlations.root", std::string output = "v1.r
     Correlation<2> proton_qa( file, "/", std::array{"pca_proton"s, qa}, components, "_");
     // Correlation<2> proton_qa_psi( file, "/", std::vector{"pca_proton"s, qa, "psi_rp"s}, components_psi, "_");
 
+    Correlation<2> proton_mod(file, "/", std::array{"pca_proton"s, qa + "_mod"}, components, "_");
     for (auto R1 : res_v) {
       auto v1_proton = proton_qa * 2 / R1;
       // auto v1_proton_psi = proton_qa_psi * std::array{4., -4.} / R1;
@@ -69,6 +76,7 @@ void v1_run8(std::string input = "correlations.root", std::string output = "v1.r
 
       file_out->cd("proton");
       v1_proton.Save("v1."+R1.Title());
+      (proton_mod * 2 / R1).Save("v1.mod." + R1.Title());
       file_out->cd("proton_psi");
       // v1_proton_psi.Save("v1."+R1.Title());
     }

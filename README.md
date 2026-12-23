@@ -84,14 +84,26 @@ The model can also be supplied via `FLO_MODEL_FILE`. Without either model
 setting the script looks for both truth correlations in the first file.
 The current Run 8 producer needs a separate truth file for these plots.
 
-Use a combined correlations file with the three Q-vector pairs F1/F2,
-F1/F3 and F2/F3 for v2. Older files containing only the corresponding
-`_mod` triples need to be regenerated with the updated correlations macro.
+Use a combined correlations file with the three module pairs
+`F1_mod_F2_mod`, `F1_mod_F3_mod` and `F2_mod_F3_mod` for v2. Each pair
+needs all eight Cartesian components of harmonics (2, 1, 1).
+No ordinary F-vector triples are required.
+
+The report compares two normalizations for the same module numerators.
+The reaction-plane resolution is twice each module–psi_rp component.
+The subevent calculation uses the standard F-vector resolutions
+F1(F3,Tpos), F2.Tpos(F1,F3) and F3(F1,Tpos). The latter is a comparison
+using standard detector resolutions, not a module-specific subevent estimate.
+For example, look for `v2.F1_mod.F3_mod.psi_rp.x2x1x1` and
+`v2.F1_mod.F3_mod.subevent.x2x1x1` in v2.root. In v1.root the corresponding
+examples are `proton/v1.F1_mod.psi_rp.y1y1` and `proton/v1.mod.F1(F3,Tpos).y1y1`.
+The standard v1 results are retained.
 
 By default the script creates a new directory next to the input, e.g.
 `correlations_report/`. It refuses to overwrite an existing directory.
-It writes `R1.root`, `v1.root`, `v2.root`, one PNG for each drawing macro
-below and a four-page `report.pdf` in the same order. The supplied plots
+It writes `R1.root`, `v1.root`, `v2.root`, five PNGs and a five-page
+`report.pdf`. The last two pages show module v1 with the reaction-plane
+and subevent resolutions, respectively. The supplied plots
 cover R1 and v1. The v2 results are stored in the ROOT file.
 
 ## Run 8 calculations and plots

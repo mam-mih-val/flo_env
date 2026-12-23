@@ -9,7 +9,7 @@
 #include <string>
 
 void v1_planes_pT_y(std::string file_in, std::string file_model,
-    std::string output = "v1_planes_pT_y.png", std::string style = "", std::string pdf = "") {
+    std::string output = "v1_planes_pT_y.png", std::string style = "", std::string pdf = "", bool subevent = false) {
   using namespace ris2;
 
   if (!style.empty()) gROOT->Macro(style.c_str());
@@ -23,21 +23,21 @@ void v1_planes_pT_y(std::string file_in, std::string file_model,
       file_in,
       std::vector<std::string>{
         // "proton/v1.F1s(F3s,Tpos).y1y1",
-        "proton/v1.F1.psi_rp.y1y1",
+        subevent ? "proton/v1.mod.F1(F3,Tpos).y1y1" : "proton/v1.F1_mod.psi_rp.y1y1",
     })
     .AddToBunch(
       "#LTF1#timesF3#GT",
       file_in,
       std::vector<std::string>{
         // "proton/v1.F2.Tpos(F1,F3).y1y1",
-        "proton/v1.F2.psi_rp.y1y1",
+        subevent ? "proton/v1.mod.F2.Tpos(F1,F3).y1y1" : "proton/v1.F2_mod.psi_rp.y1y1",
     })
     .AddToBunch(
       "#LTF2#timesF3#GT",
       file_in,
       std::vector<std::string>{
         // "proton/v1.F3(F1,Tpos).y1y1",
-        "proton/v1.F3.psi_rp.y1y1",
+        subevent ? "proton/v1.mod.F3(F1,Tpos).y1y1" : "proton/v1.F3_mod.psi_rp.y1y1",
     })
   ;
   bunch.GetPalette().SetPalette( std::vector{
@@ -163,9 +163,9 @@ void v1_planes_pT_y(std::string file_in, std::string file_model,
 
   auto leg1 = new TLegend( 0.2, 0.55, 0.85, 0.80 );
   (*y_proj);
-  leg1->AddEntry(y_proj[0].GetResult()->Clone(), "F1", "P");
-  leg1->AddEntry(y_proj[1].GetResult()->Clone(), "F2", "P");
-  leg1->AddEntry(y_proj[2].GetResult()->Clone(), "F3", "P");
+  leg1->AddEntry(y_proj[0].GetResult()->Clone(), subevent ? "F1 mod (subevent)" : "F1 mod (RP)", "P");
+  leg1->AddEntry(y_proj[1].GetResult()->Clone(), subevent ? "F2 mod (subevent)" : "F2 mod (RP)", "P");
+  leg1->AddEntry(y_proj[2].GetResult()->Clone(), subevent ? "F3 mod (subevent)" : "F3 mod (RP)", "P");
 
   auto plot = Plot( {3000, 1100} );
 

@@ -18,7 +18,7 @@ cd -- "$out"
 trap 'rmdir -- "$PWD" 2>/dev/null || true' EXIT
 echo "Processing $input with model $model in $PWD"
 "$runner" "$macro" "$input" "$model"
-for file in R1.root v1.root v2.root R1_centrality.png v1_dd_tru_rec_pT.png v1_dd_tru_rec_y.png v1_planes_pT_y.png report.pdf; do
+for file in R1.root v1.root v2.root R1_centrality.png v1_dd_tru_rec_pT.png v1_dd_tru_rec_y.png v1_planes_pT_y.png v1_planes_subevent.png report.pdf; do
   [[ -s $file ]] || fail "Missing or empty $PWD/$file"
 done
 echo "Report ready in $PWD"

@@ -69,14 +69,14 @@ void R1_centrality(std::string file_vert, std::string file_tru,
         "F1(F2,F3)"s,
         file_tru,
         std::vector<std::string>{
-          "F1_psi_rp_y1y1",
+          "F1_mod_psi_rp_y1y1",
       }, std::vector<double>{2.}
     )
     .AddToBunch(
         "F1(F2,F3)"s,
         file_tru,
         std::vector<std::string>{
-          "F1_psi_rp_x1x1",
+          "F1_mod_psi_rp_x1x1",
       }, std::vector<double>{2.}
     )
 
@@ -97,9 +97,10 @@ void R1_centrality(std::string file_vert, std::string file_tru,
 
   (*R1_f1);
   auto leg_f1 = new TLegend( 0.25, 0.55, 0.75, 0.85 );
+  leg_f1->AddEntry(R1_f1[6].GetResult()->Clone(), "F1 mod (RP)", "L");
   leg_f1->AddEntry(R1_f1[0].GetResult()->Clone(), "F1(F3,T+)", "P");
   leg_f1->AddEntry(R1_f1[1].GetResult()->Clone(), "F1(F3,T-)", "P");
-  leg_f1->AddEntry(R1_f1[2].GetResult()->Clone(), "F1(F1,F2)", "P");
+  leg_f1->AddEntry(R1_f1[2].GetResult()->Clone(), "F1(F2,F3)", "P");
 
   plot.AddSubPlot( std::vector<double>{ 0.0, 0.0, .33, 1.0 } )
       .SetXAxis(Axis().SetTitle("centrality (%)").SetLo(x_range[0]).SetHi(x_range[1]))
@@ -160,14 +161,14 @@ void R1_centrality(std::string file_vert, std::string file_tru,
         "F2(F2,F3)"s,
         file_tru,
         std::vector<std::string>{
-          "F2_psi_rp_y1y1",
+          "F2_mod_psi_rp_y1y1",
       }, std::vector<double>{2.}
     )
     .AddToBunch(
         "F2(F2,F3)"s,
         file_tru,
         std::vector<std::string>{
-          "F2_psi_rp_x1x1",
+          "F2_mod_psi_rp_x1x1",
       }, std::vector<double>{2.}
     )
 
@@ -188,6 +189,7 @@ void R1_centrality(std::string file_vert, std::string file_tru,
 
   (*R1_f2);
   auto leg_f2 = new TLegend( 0.25, 0.15, 0.75, 0.4 );
+  leg_f2->AddEntry(R1_f2[6].GetResult()->Clone(), "F2 mod (RP)", "L");
   leg_f2->AddEntry(R1_f2[0].GetResult()->Clone(), "F2.T+(F1,F3)", "P");
   leg_f2->AddEntry(R1_f2[1].GetResult()->Clone(), "F2.T-(F1,F3)", "P");
   leg_f2->AddEntry(R1_f2[2].GetResult()->Clone(), "F2(F1,F3)", "P");
@@ -252,14 +254,14 @@ void R1_centrality(std::string file_vert, std::string file_tru,
         "F2(F2,F3)"s,
         file_tru,
         std::vector<std::string>{
-          "F3_psi_rp_y1y1",
+          "F3_mod_psi_rp_y1y1",
       }, std::vector<double>{2.}
     )
     .AddToBunch(
         "F2(F2,F3)"s,
         file_tru,
         std::vector<std::string>{
-          "F3_psi_rp_x1x1",
+          "F3_mod_psi_rp_x1x1",
       }, std::vector<double>{2.}
     )
   ;
@@ -279,6 +281,7 @@ void R1_centrality(std::string file_vert, std::string file_tru,
 
   (*R1_f3);
   auto leg_f3 = new TLegend( 0.25, 0.45, 0.75, 0.75 );
+  leg_f3->AddEntry(R1_f3[6].GetResult()->Clone(), "F3 mod (RP)", "L");
   leg_f3->AddEntry(R1_f3[0].GetResult()->Clone(), "F3(F1,T+)", "P");
   leg_f3->AddEntry(R1_f3[1].GetResult()->Clone(), "F3(F1,T-)", "P");
   leg_f3->AddEntry(R1_f3[2].GetResult()->Clone(), "F3(F1,F2)", "P");
