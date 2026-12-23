@@ -62,6 +62,7 @@ regular file in C locale filename order. Zero-pad numeric filenames and
 keep the list directory unchanged while the array runs. Set
 `FLO_EFFICIENCY_FILE` to override `calib/efficiency/efficiency_pT_y.2026.12.14.root`.
 The only script argument names a directory relative to the project's
-`output/`. Each task creates `output/<name>/<task-id>/corr.root` and refuses
+`output/`. In `output/<name>/<task-id>/`, fill writes `calib.root` and
+correlations writes `correlations.root`. Each stage refuses
 to overwrite an existing result. Logs go to `batch/log/<stage>_<job-id>_<task-id>.log`
 in the source tree. Calibration merging is a separate step.

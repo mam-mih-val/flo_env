@@ -136,7 +136,7 @@ void run8_mc_proton_fill( std::string list, std::string str_effieciency_file,
     .AddCorrelation( CovarianceDecorator<qvector_t>{ "Tneg", qvector_harmonics }, qvector_weight, qvector_axes, Qn::Stat::WeightType::REFERENCE )
   ;
 
-  auto file_out = std::unique_ptr<TFile, std::function<void(TFile*)> >{ TFile::Open( "corr.root", "RECREATE"), [](auto f){ f->Close(); } };
+  auto file_out = std::unique_ptr<TFile, std::function<void(TFile*)> >{ TFile::Open( "calib.root", "RECREATE"), [](auto f){ f->Close(); } };
   handler.DumpCorrelations( file_out.get() );
   
   auto n_events_filtered = static_cast<double>(*(sampled_d.Count())) / 1E+3;

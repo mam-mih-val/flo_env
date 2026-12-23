@@ -28,7 +28,9 @@ done
 list=$path
 efficiency=${FLO_EFFICIENCY_FILE:-$project/calib/efficiency/efficiency_pT_y.2026.12.14.root}
 args=("$list" "$(realpath -- "$efficiency")")
+result=calib.root
 if [[ $stage == correlations ]]; then
+  result=correlations.root
   calibration=$(realpath -- "${FLO_CALIB_FILE:?Set FLO_CALIB_FILE to the ROOT file with fill means and covariances}")
   args+=("$calibration")
 fi
@@ -40,11 +42,11 @@ done
 out="$project/output/$1/$id"
 mkdir -p -- "$out"
 cd -- "$out"
-[[ ! -e corr.root ]] || fail "Refusing to overwrite $PWD/corr.root"
-echo "Task $id: $list -> $PWD/corr.root"
+[[ ! -e $result ]] || fail "Refusing to overwrite $PWD/$result"
+echo "Task $id: $list -> $PWD/$result"
 cmd=("$runner" "$project/macro/flow/run8_mc_proton_${stage}.cc" "${args[@]}")
 printf 'Running'
 printf ' %q' "${cmd[@]}"
 printf '\n'
 "${cmd[@]}"
-[[ -s corr.root ]] || fail "Macro produced no corr.root"
+[[ -s $result ]] || fail "Macro produced no $result"
