@@ -346,7 +346,7 @@ public:
   }
   /// @brief Draws all the sub-plots created and saves result to the file
   /// @param save_name path to the file to save results in
-  Plot& Print( const std::string& save_name ){
+  Plot& Print( const std::string& save_name, const std::string& pdf = "" ){
     canvas_->cd();
     std::vector<TPad*> pads;
     pads.reserve(plots_.size());
@@ -359,6 +359,7 @@ public:
     }
     canvas_->Draw();
     canvas_->Print( save_name.c_str() );
+    if (!pdf.empty()) canvas_->Print(pdf.c_str());
     return *this;
   }
 protected:

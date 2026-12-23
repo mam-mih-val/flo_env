@@ -67,6 +67,33 @@ correlations writes `correlations.root`. Each stage refuses
 to overwrite an existing result. Logs go to `batch/log/<stage>_<job-id>_<task-id>.log`
 in the source tree. Calibration merging is a separate step.
 
+## Run 8 report
+
+CMake generates the executable `./process` in the project root. Run it
+directly from a shell with the ROOT environment active. It uses ROOT batch
+graphics, so no display or scheduler is needed.
+
+```sh
+./process correlations.root model.root
+# Or choose a new output directory
+./process output/run/merged.root model.root output/run/report
+```
+
+The first argument defaults to `correlations.root` in the current directory.
+The model can also be supplied via `FLO_MODEL_FILE`. Without either model
+setting the script looks for both truth correlations in the first file.
+The current Run 8 producer needs a separate truth file for these plots.
+
+Use a combined correlations file with the three Q-vector pairs F1/F2,
+F1/F3 and F2/F3 for v2. Older files containing only the corresponding
+`_mod` triples need to be regenerated with the updated correlations macro.
+
+By default the script creates a new directory next to the input, e.g.
+`correlations_report/`. It refuses to overwrite an existing directory.
+It writes `R1.root`, `v1.root`, `v2.root`, one PNG for each drawing macro
+below and a four-page `report.pdf` in the same order. The supplied plots
+cover R1 and v1. The v2 results are stored in the ROOT file.
+
 ## Run 8 calculations and plots
 
 Run from the project directory with the combined correlations file available.

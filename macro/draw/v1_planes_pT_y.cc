@@ -9,7 +9,7 @@
 #include <string>
 
 void v1_planes_pT_y(std::string file_in, std::string file_model,
-    std::string output = "v1_planes_pT_y.png", std::string style = "") {
+    std::string output = "v1_planes_pT_y.png", std::string style = "", std::string pdf = "") {
   using namespace ris2;
 
   if (!style.empty()) gROOT->Macro(style.c_str());
@@ -210,5 +210,5 @@ void v1_planes_pT_y(std::string file_in, std::string file_model,
       .AddLine( zero_line_c )
       ;
 
-  plot.Print(output);
+  plot.Print(output, pdf);
 }

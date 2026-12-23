@@ -9,7 +9,7 @@
 #include <string>
 
 void v1_dd_tru_rec_y(std::string file_in, std::string file_model,
-    std::string output = "v1_dd_tru_rec_y.png", std::string style = "") {
+    std::string output = "v1_dd_tru_rec_y.png", std::string style = "", std::string pdf = "") {
   using namespace ris2;
 
   if (!style.empty()) gROOT->Macro(style.c_str());
@@ -125,5 +125,5 @@ void v1_dd_tru_rec_y(std::string file_in, std::string file_model,
       .AddLine( zero_line_y )
       .AddLegend( leg1 )
       ;
-  plot.Print(output);
+  plot.Print(output, pdf);
 }

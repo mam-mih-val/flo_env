@@ -6,7 +6,7 @@
 #include <vector>
 
 void R1_centrality(std::string file_vert, std::string file_tru,
-    std::string output = "R1_centrality.png", std::string style = "") {
+    std::string output = "R1_centrality.png", std::string style = "", std::string pdf = "") {
   using namespace ris2;
   if (!style.empty()) gROOT->Macro(style.c_str());
 
@@ -291,5 +291,5 @@ void R1_centrality(std::string file_vert, std::string file_tru,
       .AddLegend( leg_f3 )
       .AddToPlot( *R1_f3 );
 
-  plot.Print(output);
+  plot.Print(output, pdf);
 }
