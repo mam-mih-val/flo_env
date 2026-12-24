@@ -1,6 +1,7 @@
 #ifndef CORRECTIONS_H
 #define CORRECTIONS_H
 
+#include "flow_coordinates.h"
 #include <algorithm>
 #include <bitset>
 #include <cmath>
@@ -336,15 +337,16 @@ public:
   QVectorCorrector(correction_container_t<NHARM*2> correction_container) :
   correction_container_{ correction_container } {}
 
-  auto operator()( Args... args ) -> qvector_t {
+  auto operator()( const Args&... args ) -> qvector_t {
     return Execute( args... );
   }
 
 private:
   template<typename... Coord_t>
-  auto Execute( qvector_t old_vectors, Coord_t... coordinates ) -> qvector_t{
+  auto Execute( const qvector_t& old_vectors, const Coord_t&... coordinates ) -> qvector_t{
+    std::vector<double> coord;
     auto result = qvector_t{};
-    auto coord = FormCoordinates( 0, coordinates... );
+    flow_detail::SetCoordinates( coord, 0, coordinates... );
     auto bin = correction_container_.FindBin( coord );
     if( bin > correction_container_.size() )
         return result;
@@ -353,17 +355,17 @@ private:
     auto Xold = column_t<NHARM*2>{};
     auto j=size_t{0};
     auto n_entries = int{0};
-    for( auto p : old_vectors ){
+    for( const auto& p : old_vectors ){
       auto x = p.second.x;
       auto y = p.second.y;
       Xold(2*j) = x;
       Xold(2*j+1) = y;
       j++;
     }
-    auto [Minv, c] = correction_container_[bin];
-    auto Xnew = Minv*( Xold - c );
+    const auto& [Minv, c] = correction_container_[bin];
+    const column_t<NHARM*2> Xnew = Minv*( Xold - c );
     j=0;
-    for( auto p : old_vectors ){
+    for( const auto& p : old_vectors ){
       auto harm = p.first;
       auto x = Xnew(2*j);
       auto y = Xnew(2*j+1);
@@ -371,27 +373,6 @@ private:
       j++;
     }
     return result;
-  }
-  template<typename T, typename... ColumnTypes>
-  std::vector<double> FormCoordinates( size_t i, T first, ColumnTypes... rest ){
-    auto vec_coordinates = std::vector<double>{};
-    if constexpr ( std::is_floating_point_v<T> || std::is_integral_v<T> ){
-      vec_coordinates.push_back(static_cast<double>( first ) );
-    } else {
-      vec_coordinates.push_back(static_cast<double>( first.at(i) ) );
-    }
-    auto vec_rest_coord = FormCoordinates( i, rest... );
-    vec_coordinates.insert( vec_coordinates.end(), vec_rest_coord.begin(), vec_rest_coord.end() );
-    return vec_coordinates;
-  }
-  template<typename T, typename... ColumnTypes>
-  std::vector<double> FormCoordinates( size_t i, T coordinate ){
-    if constexpr ( std::is_floating_point_v<T> || std::is_integral_v<T> ){
-      return std::vector<double>{ static_cast<double>( coordinate ) };
-    }
-    else{
-      return std::vector<double>{ static_cast<double>( coordinate.at(i) ) };
-    }
   }
   correction_container_t<NHARM*2> correction_container_;
 };
@@ -402,19 +383,20 @@ public:
   UVectorCorrector(correction_container_t<NHARM*2> correction_container) :
   correction_container_{ correction_container } {}
 
-  auto operator()( Args... args ) -> uvector_t {
+  auto operator()( const Args&... args ) -> uvector_t {
     return Execute( args... );
   }
 
 private:
   template<typename... Coord_t>
-  auto Execute( uvector_t old_vectors, Coord_t... coordinates ) -> uvector_t{
+  auto Execute( const uvector_t& old_vectors, const Coord_t&... coordinates ) -> uvector_t{
+    std::vector<double> coord;
     auto result = uvector_t{};
     result.reserve( old_vectors.size() );
     for( auto i=0; i<old_vectors.size(); ++i ){
       result.emplace_back();
-      auto old = old_vectors.at(i);
-      auto coord = FormCoordinates( i, coordinates... );
+      const auto& old = old_vectors.at(i);
+      flow_detail::SetCoordinates( coord, i, coordinates... );
       auto bin = correction_container_.FindBin( coord );
       if( bin > correction_container_.size() )
         continue;
@@ -422,17 +404,17 @@ private:
         continue;
       auto Xold = column_t<NHARM*2>{};
       auto j=size_t{0};
-      for( auto p : old ){
+      for( const auto& p : old ){
         auto x = p.second.x;
         auto y = p.second.y;
         Xold(2*j) = x;
         Xold(2*j+1) = y;
         j++;
       }
-      auto [Minv, c] = correction_container_[bin];
-      auto Xnew = Minv*( Xold - c );
+      const auto& [Minv, c] = correction_container_[bin];
+      const column_t<NHARM*2> Xnew = Minv*( Xold - c );
       j=0;
-      for( auto p : old ){
+      for( const auto& p : old ){
         auto harm = p.first;
         auto x = Xnew(2*j);
         auto y = Xnew(2*j+1);
@@ -441,27 +423,6 @@ private:
       }
     }
     return result;
-  }
-  template<typename T, typename... ColumnTypes>
-  std::vector<double> FormCoordinates( size_t i, T first, ColumnTypes... rest ){
-    auto vec_coordinates = std::vector<double>{};
-    if constexpr ( std::is_floating_point_v<T> || std::is_integral_v<T> ){
-      vec_coordinates.push_back(static_cast<double>( first ) );
-    } else {
-      vec_coordinates.push_back(static_cast<double>( first.at(i) ) );
-    }
-    auto vec_rest_coord = FormCoordinates( i, rest... );
-    vec_coordinates.insert( vec_coordinates.end(), vec_rest_coord.begin(), vec_rest_coord.end() );
-    return vec_coordinates;
-  }
-  template<typename T, typename... ColumnTypes>
-  std::vector<double> FormCoordinates( size_t i, T coordinate ){
-    if constexpr ( std::is_floating_point_v<T> || std::is_integral_v<T> ){
-      return std::vector<double>{ static_cast<double>( coordinate ) };
-    }
-    else{
-      return std::vector<double>{ static_cast<double>( coordinate.at(i) ) };
-    }
   }
   correction_container_t<NHARM*2> correction_container_;
 };

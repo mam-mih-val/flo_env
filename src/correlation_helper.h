@@ -1,12 +1,14 @@
 #ifndef CORRELATION_HELPER_H
 #define CORRELATION_HELPER_H
 
+#include "flow_coordinates.h"
 #include <algorithm>
 #include <cassert>
 #include <cstddef>
 #include <iterator>
 #include <memory>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include <cmath>
@@ -54,15 +56,14 @@ public:
   void InitTask(TTreeReader *, unsigned int) {}
 
   template <typename... ColumnTypes>
-  void Exec(unsigned int slot, ColumnTypes... values){ 
+  void Exec(unsigned int slot, const ColumnTypes&... values){
     Execute(slot, values...); 
   }
 
   void Finalize(){
     auto list = TList();
-    for( const auto& obj : thread_results_ ){
-      auto obj_ptr = new Qn::DataContainerStatCollect( obj );
-      list.Add( obj_ptr );
+    for( auto& obj : thread_results_ ){
+      list.Add( &obj );
     }
     final_result_->Merge( dynamic_cast<TCollection*>( &list ) );
   }
@@ -73,9 +74,10 @@ public:
 
 private:
   template <typename T, typename V, typename... ColumnTypes>
-  void Execute(unsigned int slot, T vec_val, V vec_weights, ROOT::RVec<ULong64_t> vec_samples, ColumnTypes... coordinates){
+  void Execute(unsigned int slot, const T& vec_val, const V& vec_weights, const ROOT::RVec<ULong64_t>& vec_samples, const ColumnTypes&... coordinates){
+    std::vector<double> coord;
     if constexpr ( std::is_floating_point_v<T> ){
-      auto coord = FormCoordinates( 0, coordinates... );
+      flow_detail::SetCoordinates( coord, 0, coordinates... );
       auto bin = thread_results_[slot].FindBin( coord );
       auto weight = static_cast<double>(vec_weights);
       if( bin < 0 )
@@ -90,7 +92,7 @@ private:
       for( auto i=size_t{}; i<vec_val.size(); ++i ){
         auto val = vec_val.at(i);
         auto weight = static_cast<double>(vec_weights.at(i));
-        auto coord = FormCoordinates( i, coordinates... );
+        flow_detail::SetCoordinates( coord, i, coordinates... );
         auto bin = thread_results_[slot].FindBin( coord );
         if( bin > thread_results_[slot].size() )
           continue;
@@ -102,29 +104,6 @@ private:
       }
     }
   }
-  template<typename T, typename... ColumnTypes>
-  std::vector<double> FormCoordinates( size_t i, T first, ColumnTypes... rest ){
-    auto vec_coordinates = std::vector<double>{};
-    if constexpr ( std::is_floating_point_v<T> || std::is_integral_v<T> ){
-      vec_coordinates.push_back(static_cast<double>( first ) );
-    } else {
-      vec_coordinates.push_back(static_cast<double>( first.at(i) ) );
-    }
-    auto vec_rest_coord = FormCoordinates( i, rest... );
-    vec_coordinates.insert( vec_coordinates.end(), vec_rest_coord.begin(), vec_rest_coord.end() );
-    return vec_coordinates;
-  }
-  template<typename T, typename... ColumnTypes>
-  std::vector<double> FormCoordinates( size_t i, T coordinate ){
-    if constexpr ( std::is_floating_point_v<T> || std::is_integral_v<T> ){
-      return std::vector<double>{ static_cast<double>( coordinate ) };
-    }
-    else{
-      return std::vector<double>{ static_cast<double>( coordinate.at(i) ) };
-    }
-  }
-
-
   std::shared_ptr<Qn::DataContainerStatCollect> final_result_;
   std::vector< Qn::DataContainerStatCollect > thread_results_;
 };
@@ -314,10 +293,11 @@ public:
     return *this;
   }
 
-  auto operator()( std::map<size_t, qvec_t> vec ) const -> float { 
-    if( vec[harmonic_].n_entries == 0 )
+  auto operator()( const qvector_t& vec ) const -> float {
+    const auto it = vec.find(harmonic_);
+    if( it == vec.end() || it->second.n_entries == 0 )
       return std::nanf("");
-    return comp_impl_->operator()( vec[harmonic_] );
+    return comp_impl_->operator()( it->second );
   }
 
   auto Name() const -> std::string {
@@ -333,56 +313,32 @@ template<typename RetType, typename... Args>
 class Correlator{
 public:
   Correlator( std::vector<AnyComponent> components ) : components_( std::move(components) ) {}
-  auto operator()( Args... args ) -> RetType {
-    counter_=0;
-    auto result = RetType{};
-    InitResult(result, args...);
-    Exec(result, args...);
+  auto operator()( const Args&... args ) const -> RetType {
+    RetType result;
+    if constexpr (std::is_floating_point_v<RetType>)
+      result = 1;
+    else
+      result.assign(std::get<0>(std::tie(args...)).size(), 1);
+    size_t index = 0;
+    (Multiply(result, components_[index++], args), ...);
     return result;
   }
+
 private:
-  std::vector< AnyComponent > components_{};
-  size_t counter_{0};
-  template<typename First, typename... Rest>
-  auto InitResult( RetType& result, First first, Rest... rest ){
-    InitResult(result, first);
-  }
-  template<typename First>
-  auto InitResult( RetType& result, First first  ){
-    if constexpr( std::is_floating_point_v<RetType> ){
-      result = static_cast<RetType>(1);
-    } else {
-      result = RetType( first.size(), 1 );
-    }
-  }
-  
+  std::vector<AnyComponent> components_;
 
-  template<typename... Last>
-  auto Exec( RetType& result, uvector_t first, Last... last ) -> void {
-    Exec(result, first);
-    Exec( result, last... );
-  }
-  auto Exec( RetType& result, uvector_t first) -> void {
-    for( auto i=0; i<first.size(); ++i ){
-      result[i] *= components_[counter_]( first[i] );
-    }
-    counter_++;
+  static void Multiply(RetType& result, const AnyComponent& component, const uvector_t& tracks) {
+    for (size_t i = 0; i < tracks.size(); ++i)
+      result[i] *= component(tracks[i]);
   }
 
-  template<typename... Last>
-  auto Exec( RetType& result, qvector_t first, Last... last ) -> void {
-    Exec( result, first );
-    Exec( result, last... );
-  }
-  auto Exec( RetType& result, qvector_t first ) -> void {
-    if constexpr( std::is_floating_point_v<RetType> ){
-      result *= components_[counter_]( first );
-    } else{
-      for( auto i= 0; i < result.size(); ++i ){
-        result[i] *= components_[counter_]( first );
-      }
-    }
-    counter_++;
+  static void Multiply(RetType& result, const AnyComponent& component, const qvector_t& event) {
+    const auto factor = component(event);
+    if constexpr (std::is_floating_point_v<RetType>)
+      result *= factor;
+    else
+      for (auto& value : result)
+        value *= factor;
   }
 };
 

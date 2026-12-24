@@ -137,11 +137,12 @@ void run8_mc_proton_fill( std::string list, std::string str_effieciency_file,
   ;
 
   auto file_out = std::unique_ptr<TFile, std::function<void(TFile*)> >{ TFile::Open( "calib.root", "RECREATE"), [](auto f){ f->Close(); } };
+  auto event_count = sampled_d.Count();
   handler.DumpCorrelations( file_out.get() );
   
-  auto n_events_filtered = static_cast<double>(*(sampled_d.Count())) / 1E+3;
+  auto n_events_filtered = static_cast<double>(*event_count) / 1E+3;
   auto finish = std::chrono::steady_clock::now();
-  auto elapsed_s = std::chrono::duration_cast<std::chrono::seconds>(finish - start).count();
+  auto elapsed_s = std::chrono::duration<double>(finish - start).count();
   auto speed = n_events_filtered / elapsed_s * 3600;
   std::cout << "Elapsed time: " << elapsed_s << " sec" << std::endl;
   std::cout << "Processing speed: " << std::setprecision(3) << speed << " kev/h" << std::endl;

@@ -314,6 +314,7 @@ void run8_mc_proton_correlations( std::string list, std::string str_effieciency_
   histo2d.push_back( sampled_d.Histo2D( {"h2_fhcal_x_y_f3", ";x (cm); y (cm)", 200, -100., 100., 200, -100., 100. }, "fhcalModX", "fhcalModY", "F3w" ) );
 
   auto file_out = std::unique_ptr<TFile, std::function<void(TFile*)> >{ TFile::Open( "correlations.root", "RECREATE"), [](auto f){ f->Close(); } };
+  auto event_count = sampled_d.Count();
   handler.DumpCorrelations( file_out.get() );
   file_out->cd();
   if (auto revision = std::getenv("FLO_PRODUCTION_REVISION"))
@@ -324,9 +325,9 @@ void run8_mc_proton_correlations( std::string list, std::string str_effieciency_
   std::for_each( histo1d.begin(), histo1d.end(), []( auto h1 ){ h1->Write(); } );
   std::for_each( histo2d.begin(), histo2d.end(), []( auto h1 ){ h1->Write(); } );
 
-  auto n_events_filtered = static_cast<double>(*(sampled_d.Count())) / 1E+3;
+  auto n_events_filtered = static_cast<double>(*event_count) / 1E+3;
   auto end = std::chrono::steady_clock::now();
-  auto elapsed_s = std::chrono::duration_cast<std::chrono::seconds>(end - begin).count();
+  auto elapsed_s = std::chrono::duration<double>(end - begin).count();
   auto speed = n_events_filtered / elapsed_s * 3600;
   std::cout << "Elapsed time: " << elapsed_s << " sec" << std::endl;
   std::cout << "Processing speed: " << std::setprecision(3) << speed << " kev/h" << std::endl;
