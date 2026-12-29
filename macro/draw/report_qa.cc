@@ -27,13 +27,20 @@ void save(TCanvas& c, const std::string& name, const char* pdf = "report.pdf") {
 }
 
 void histogram(TH1& h) {
+  const std::string name = h.GetName();
+  gPad->SetLogz(name == "h2_modE_modId");
   gPad->SetRightMargin(h.GetDimension()==2 ? .16 : .06);
   gPad->SetLeftMargin(.14);
   gPad->SetBottomMargin(.14);
   h.SetStats(false);
   h.SetLineColor(kBlue+2);
   h.SetLineWidth(2);
-  h.DrawCopy(h.GetDimension()==2 ? "COLZ" : "HIST");
+  auto drawn = h.DrawCopy(h.GetDimension()==2 ? "COLZ" : "HIST");
+  // Group only the plotted copy, keeping the original 200 x 200 map intact.
+  if (name == "h2_fhcal_x_y_f1" || name == "h2_fhcal_x_y_f2" || name == "h2_fhcal_x_y_f3") {
+    auto map = dynamic_cast<TH2*>(drawn);
+    if (map && map->GetNbinsX()==200 && map->GetNbinsY()==200) map->Rebin2D(5,5);
+  }
 }
 }
 

@@ -8,8 +8,16 @@ void flow_comparison(std::string model, std::string model2, bool subevent) {
   string tag = subevent ? "reco R_{1}" : "true R_{1}";
   const string planes[] = {"F1","F2","F3"};
   const string resolutions[] = {"F1(F3,Tpos)","F2.Tpos(F1,F3)","F3(F1,Tpos)"};
+  auto compare = [](const string& name, const std::vector<ProjectionRow>& rows) {
+    {
+      Page page(3,2);
+      for (int i=0;i<2;++i) page.row(i,rows[i].title,rows[i].curves);
+      page.print(name);
+    }
+    projections(name+"_bins",rows);
+  };
   {
-    Page page(3,2);
+    std::vector<ProjectionRow> rows;
     for (int i=0;i<2;++i) {
       string component = i ? "y1y1" : "x1x1";
       Curves curves;
@@ -17,14 +25,14 @@ void flow_comparison(std::string model, std::string model2, bool subevent) {
         string key = subevent ? "mod."+resolutions[j] : planes[j]+"_mod.psi_rp";
         curves.push_back({&v1,"proton/v1."+key+"."+component,planes[j]+" mod"});
       }
-      curves.push_back(truth(truth1,1)[i]);
-      page.row(i,"v_{1} "+component+"  "+tag,curves);
+      curves.push_back(truth(truth1,1).front());
+      rows.push_back({"v_{1} "+component+"  "+tag,curves});
     }
-    page.print(subevent ? "v1_planes_subevent" : "v1_planes_pT_y");
+    compare(subevent ? "v1_planes_subevent" : "v1_planes_pT_y",rows);
   }
   const string components[] = {"x2x1x1","x2y1y1","y2x1y1","y2y1x1"};
   for (int k=0;k<2;++k) {
-    Page page(3,2);
+    std::vector<ProjectionRow> rows;
     for (int i=0;i<2;++i) {
       string component=components[2*k+i];
       Curves curves;
@@ -33,8 +41,8 @@ void flow_comparison(std::string model, std::string model2, bool subevent) {
         curves.push_back({&v2,key,planes[a]+"#times"+planes[b]+" mod"});
       }
       curves.push_back(truth(truth2,2)[k]);
-      page.row(i,"v_{2} "+component+"  "+tag,curves);
+      rows.push_back({"v_{2} "+component+"  "+tag,curves});
     }
-    page.print("v2_"+method+(k ? "_y" : "_x"));
+    compare("v2_"+method+(k ? "_y" : "_x"),rows);
   }
 }

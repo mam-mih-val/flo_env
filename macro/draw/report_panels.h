@@ -16,6 +16,7 @@ struct Curve {
   TFile* file;
   string key, label;
   double scale = 1.;
+  string addKey = "";
 };
 using Curves = std::vector<Curve>;
 const std::vector<Qn::AxisD> axes{
@@ -48,11 +49,14 @@ struct Page {
     int i=0;
     for (const auto& curve : curves) {
       int index=i++;
-      if (!curve.file->Get(curve.key.c_str())) {
+      if (!curve.file->Get(curve.key.c_str()) ||
+          (!curve.addKey.empty() && !curve.file->Get(curve.addKey.c_str()))) {
         legend.AddEntry((TObject*)nullptr,(curve.label+" missing").c_str(),"");
         continue;
       }
-      ris2::Result<ris2::Correlation> r(ris2::MakeDataContainer(curve.file,curve.key));
+      auto data = ris2::MakeDataContainer(curve.file,curve.key);
+      if (!curve.addKey.empty()) data = data + ris2::MakeDataContainer(curve.file,curve.addKey);
+      ris2::Result<ris2::Correlation> r(data);
       r.Rebin(selection).Project({axes[axis]}).Scale(curve.scale);
       auto points=r.GetPoints();
       points->SetMarkerColor(colors[index%5]);
@@ -95,8 +99,34 @@ struct Page {
 };
 
 inline Curves truth(TFile& model, int n) {
+  // Average 2<xx> and 2<yy> with the same bootstrap samples.
+  if (n == 1) return {{&model,"tru_proton_psi_rp_x1x1","True model",1.,"tru_proton_psi_rp_y1y1"}};
   string s=std::to_string(n);
   return {{&model,"tru_proton_psi_rp_x"+s+"x"+s,"Model xx",2},
           {&model,"tru_proton_psi_rp_y"+s+"y"+s,"Model yy",2}};
+}
+
+struct ProjectionRow {
+  string title;
+  Curves curves;
+};
+
+inline void projections(const string& name, const std::vector<ProjectionRow>& rows,
+                        const string& pdf="report.pdf") {
+  const int cols = rows.size()==1 ? 2 : 4;
+  for (int axis=0; axis<2; ++axis) {
+    Page page(cols,4*rows.size()/cols);
+    const auto& other = axes[1-axis];
+    const std::vector<string> edges = axis ? std::vector<string>{"0","0.4","0.6","0.8","1.0"}
+                                           : std::vector<string>{"0","0.4","0.6","1.0","1.5"};
+    int pad=0;
+    for (const auto& row : rows) {
+      for (int i=0; i<4; ++i) {
+        page.panel(++pad,row.title+"   10-40%   "+edges[i]+" < "+xtitle[1-axis]+" < "+edges[i+1],
+                   axis,row.curves,{{"centrality",1,10,40},{other.Name(),1,std::stod(edges[i]),std::stod(edges[i+1])}});
+      }
+    }
+    page.print(name+"_"+axes[axis].Name(),pdf);
+  }
 }
 }

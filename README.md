@@ -129,12 +129,20 @@ other unique containers. Its duplicate v1 keys go under `alternate_v1/`.
 The model is a reference. The first argument to `process` still needs to
 contain the measured module and subevent correlations.
 
-The comparison panels show x and y separately. Reaction-plane components
-use twice the measured Cartesian product. The four signed v2 terms in
+The comparison panels show reconstructed x and y separately. Reaction-plane
+components use twice the measured Cartesian product. The v1 “True model”
+curve averages the two scaled components, giving ⟨xx⟩ + ⟨yy⟩. Both v1
+component rows use this same reference. The four signed v2 terms in
 the calculator are plotted separately against the corresponding x2 or y2
 model component. The rapidity and transverse momentum projections use
 10–40% centrality. The other integrated selections are 0.5–1 in rapidity
 and 0.4–1.5 GeV/c in transverse momentum.
+
+The report also shows four slices for each projection at 10–40% centrality.
+The pT plots use rapidity edges 0, 0.4, 0.6, 0.8 and 1.0. The rapidity plots
+use pT edges 0, 0.4, 0.6, 1.0 and 1.5 GeV/c. These selections apply to the
+reaction plane, the F1, F2 and F3 v1 curves and all three v2 plane pairs.
+Both resolution methods have separate `_bins_pT.png` and `_bins_y.png` pages.
 
 ## Run 8 calculations and plots
 
