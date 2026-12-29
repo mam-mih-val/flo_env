@@ -26,7 +26,7 @@ echo "Processing $input with model $model in $PWD"
 "$runner" "$macro" "$input" "$model" "$model2" "$efficiency" "$revision"
 for file in R1.root v1.root v2.root report.pdf overview.png R1_centrality.png \
   proton_means.png q_means.png proton_correlations.png v{1,2}_dd_tru_rec_{pT,y}.png \
-  {v1_planes_{pT_y,subevent},v2_{psi_rp,subevent}_{x,y}}{,_bins_pT,_bins_y}.png; do
+  {v1_components_{psi_rp,subevent},v1_planes_{pT_y,subevent},v2_{psi_rp,subevent}_{x,y}}{,_bins_pT,_bins_y}.png; do
   [[ -s $file ]] || fail "Missing or empty $PWD/$file"
 done
 echo "Report ready in $PWD"

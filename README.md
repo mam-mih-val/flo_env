@@ -144,6 +144,14 @@ use pT edges 0, 0.4, 0.6, 1.0 and 1.5 GeV/c. These selections apply to the
 reaction plane, the F1, F2 and F3 v1 curves and all three v2 plane pairs.
 Both resolution methods have separate `_bins_pT.png` and `_bins_y.png` pages.
 
+The `v1_components_psi_rp` and `v1_components_subevent` pages compare all
+four proton–FHCal components for each module-excluded plane. The first
+index is the proton axis. The second selects the resolution. Both x1x1
+and y1x1 use Rxx, while y1y1 and x1y1 use Ryy. The signed mixed components
+provide a check for deviations from zero. The calculator saves all four
+in `v1.root` for the full and module-excluded planes. Run `./process` again
+if your correlations file already contains the mixed components.
+
 ## Run 8 calculations and plots
 
 Run from the project directory with the combined correlations file available.
