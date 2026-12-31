@@ -1,0 +1,14 @@
+# Shared by the generated Slurm and report scripts.
+flo_revision() {
+  local project='@PROJECT_SOURCE_DIR@' configured='@FLO_CONFIGURED_REVISION@'
+  if [[ -e "$project/.git" ]] && (cd "$project" && git rev-parse --verify HEAD); then
+    return 0
+  fi
+  if [[ -n $configured ]]; then
+    echo "Runtime Git lookup failed, using CMake configure revision $configured" >&2
+    echo "$configured (configure time)"
+  else
+    echo "No Git revision available at runtime or configure time" >&2
+    echo unavailable
+  fi
+}

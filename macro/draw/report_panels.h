@@ -6,6 +6,8 @@
 #include <TLatex.h>
 #include <TSystem.h>
 #include <TStyle.h>
+#include <cmath>
+#include <iostream>
 #include <memory>
 #include <string>
 #include <vector>
@@ -26,6 +28,15 @@ const std::vector<Qn::AxisD> axes{
 };
 const string xtitle[] = {"y_{cm}", "p_{T} (GeV/c)", "Centrality (%)"};
 const string cuts[] = {"10-40%   /   0.4 < pT < 1.5", "10-40%   /   0.5 < y < 1", "0.5 < y < 1   /   0.4 < pT < 1.5"};
+// A non-finite range in TMultiGraph can corrupt the whole PDF page.
+inline void removeInvalidPoints(TGraphErrors& points) {
+  for (int j=points.GetN()-1; j>=0; --j) {
+    if (!std::isfinite(points.GetX()[j]) || !std::isfinite(points.GetY()[j]) ||
+        !std::isfinite(points.GetErrorX(j)) || !std::isfinite(points.GetErrorY(j)))
+      points.RemovePoint(j);
+  }
+}
+
 struct Page {
   // The canvas is destroyed first, before the plotted objects.
   std::vector<std::unique_ptr<TMultiGraph>> graphs;
@@ -58,13 +69,22 @@ struct Page {
       if (!curve.addKey.empty()) data = data + ris2::MakeDataContainer(curve.file,curve.addKey);
       ris2::Result<ris2::Correlation> r(data);
       r.Rebin(selection).Project({axes[axis]}).Scale(curve.scale);
-      auto points=r.GetPoints();
+      std::unique_ptr<TGraphErrors> points(r.GetPoints());
+      const int count = points->GetN();
+      removeInvalidPoints(*points);
+      if (!count || count != points->GetN())
+        std::cerr << title << " / " << curve.key << " retained " << points->GetN()
+                  << " of " << count << " points on " << axes[axis].Name() << '\n';
+      if (!points->GetN()) {
+        legend.AddEntry((TObject*)nullptr,(curve.label+" (no valid bins)").c_str(),"");
+        continue;
+      }
       points->SetMarkerColor(colors[index%5]);
       points->SetLineColor(colors[index%5]);
       points->SetMarkerStyle(20+index);
       points->SetMarkerSize(1.0);
-      graph.Add(points,"P");
-      legend.AddEntry(points,curve.label.c_str(),"p");
+      legend.AddEntry(points.get(),curve.label.c_str(),"p");
+      graph.Add(points.release(),"P");
     }
     if (graph.GetListOfGraphs()) {
       graph.SetTitle((";"+xtitle[axis]+";").c_str());
@@ -80,6 +100,7 @@ struct Page {
     t.SetTextColor(kBlue+3);
     t.SetTextSize(.041);
     t.DrawLatex(.09,.925,title.c_str());
+    if (!graph.GetListOfGraphs()) t.DrawLatex(.25,.48,"No valid data for this selection");
   }
 
   void row(int n, string title, const Curves& curves) {

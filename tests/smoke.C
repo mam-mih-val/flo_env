@@ -4,8 +4,19 @@
 #include "corrections.h"
 #include "correlation_helper.h"
 #include "bmn_env.h"
+#include "../macro/draw/report_panels.h"
 
 void smoke(std::string first, std::string second, std::string third) {
+  TGraphErrors points;
+  points.SetPoint(0, 0., NAN);
+  points.SetPoint(1, 1., 0.2);
+  points.SetPointError(1, 0., 0.01);
+  points.SetPoint(2, 2., 0.3);
+  points.SetPointError(2, 0., INFINITY);
+  run8::removeInvalidPoints(points);
+  if (points.GetN() != 1 || points.GetY()[0] != 0.2 || points.GetErrorY(0) != 0.01)
+    gSystem->Exit(1);
+
   using Positions = std::vector<float>;
   using Energies = std::vector<double>;
   const Positions mx{20, 60}, my{-8, 4};

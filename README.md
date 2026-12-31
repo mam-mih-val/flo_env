@@ -109,7 +109,19 @@ resolutions, and v1 and v2 for each normalization. QA histograms from
 into 1000 bins along that axis. The input is unchanged.
 
 New batch jobs record the production git revision and efficiency path.
-The cover also shows the git revision at report time. For older files or
+The cover also shows the git revision at report time. Rerun CMake after
+updating the checkout to regenerate the scripts. If Git is inaccessible
+on a worker, the scripts use the revision captured at configure time and
+label it accordingly. For deployments without Git, set
+`FLO_PRODUCTION_REVISION` before submitting jobs and `FLO_REPORT_REVISION`
+before running `process`. An existing file without a recorded production
+hash cannot establish the production revision.
+
+Comparison panels omit points with non-finite coordinates or uncertainties.
+Check the report log for the affected keys and retained point counts.
+A curve marked “no valid bins” has no usable points in that selection.
+
+For older files or
 a relocated efficiency map, set `FLO_EFFICIENCY_FILE` to the original file
 containing `h2_efficiency_2212_good`. Missing metadata and components
 (including Tpos/Tneg means in older jobs) are labeled as unavailable.

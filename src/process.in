@@ -13,7 +13,8 @@ efficiency=
 if [[ -n ${FLO_EFFICIENCY_FILE:-} ]]; then
   efficiency=$(realpath -e -- "$FLO_EFFICIENCY_FILE")
 fi
-revision=$(git -C '@PROJECT_SOURCE_DIR@' rev-parse HEAD 2>/dev/null || echo unavailable)
+source '@PROJECT_BINARY_DIR@/revision.sh'
+revision=${FLO_REPORT_REVISION:-$(flo_revision)}
 for path in "$input" "$model" "$model2"; do
   [[ -f $path && -r $path && -s $path ]] || fail "Cannot read $path"
 done

@@ -41,6 +41,13 @@ add_test(NAME macro_paths COMMAND flo ${CMAKE_CURRENT_SOURCE_DIR}/tests/macro_pa
   "/scratch1/example/flo_env/calib/efficiency/efficiency_pT_y.2026.12.14.root"
   "/scratch1/example/flo_env/calib/geometry/full_geometry.root")
 
+if(EXISTS "${PROJECT_SOURCE_DIR}/.git")
+  execute_process(COMMAND git rev-parse --verify HEAD
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+    OUTPUT_VARIABLE FLO_CONFIGURED_REVISION OUTPUT_STRIP_TRAILING_WHITESPACE)
+endif()
+configure_file(src/revision.sh.in "${PROJECT_BINARY_DIR}/revision.sh" @ONLY)
+
 # Slurm opens the log before the job script starts.
 file(MAKE_DIRECTORY "${PROJECT_SOURCE_DIR}/batch/log")
 foreach(stage fill correlations)

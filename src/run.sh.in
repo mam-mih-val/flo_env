@@ -45,7 +45,8 @@ cd -- "$out"
 [[ ! -e $result ]] || fail "Refusing to overwrite $PWD/$result"
 echo "Task $id: $list -> $PWD/$result"
 export FLO_PRODUCTION_REVISION
-FLO_PRODUCTION_REVISION=$(git -C "$project" rev-parse HEAD 2>/dev/null || echo unavailable)
+source '@PROJECT_BINARY_DIR@/revision.sh'
+FLO_PRODUCTION_REVISION=${FLO_PRODUCTION_REVISION:-$(flo_revision)}
 cmd=("$runner" "$project/macro/flow/run8_mc_proton_${stage}.cc" "${args[@]}")
 printf 'Running'
 printf ' %q' "${cmd[@]}"
