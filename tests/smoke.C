@@ -6,6 +6,23 @@
 #include "bmn_env.h"
 
 void smoke(std::string first, std::string second, std::string third) {
+  using Positions = std::vector<float>;
+  using Energies = std::vector<double>;
+  const Positions mx{20, 60}, my{-8, 4};
+  const auto fill = q_vector_from_positions<Positions, Positions, Energies>({1, 2});
+  const auto raw = q_vector_from_positions<Positions, Positions, Energies>({1});
+  const auto modified = u_vector_from_positions<Positions, Positions, std::vector<Energies>>({1});
+  const auto centroid = fill(mx, my, {1, 3});
+  const auto event = raw(mx, my, {1, 3}).at(1);
+  const auto rows = modified(mx, my, {{1, 3}, {1, 0}, {0, 0}});
+  if (centroid.at(1).x != 50 || centroid.at(1).y != 1 ||
+      fill({0}, {20}, {1}).at(2).x != -1 ||
+      event.x != 50 || event.y != 1 || event.n_entries != 2 ||
+      rows.at(0).at(1).x != event.x || rows.at(0).at(1).y != event.y ||
+      rows.at(1).at(1).x != 20 || rows.at(1).at(1).y != -8 ||
+      rows.at(1).at(1).n_entries != 1 || rows.at(2).at(1).n_entries != 0)
+    gSystem->Exit(1);
+
   auto values = u_generator(2, [](double x) { return std::cos(x); })({0.f});
   if (values.at(0) != 1 || first != "two words" || second != "a\"b" ||
       !third.empty() || !TClass::GetClass("Correlation<1>")->IsLoaded())

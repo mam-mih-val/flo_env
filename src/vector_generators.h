@@ -85,6 +85,40 @@ inline const auto q_vector( const std::vector<size_t>& harmonics ){
   };
 }
 
+// FHCal harmonic 1 is the energy centroid in module coordinate units.
+// Higher harmonics retain their angular definition.
+template<typename X, typename Y, typename W>
+inline qvector_t position_qvector( const X& vec_x, const Y& vec_y,
+    const W& vec_weights, const std::vector<size_t>& harmonics ){
+  auto qvec = qvector_t{};
+  auto sum_w = double{};
+  const auto n = std::min( { vec_weights.size(), vec_x.size(), vec_y.size() } );
+  for( auto i=size_t{0}; i<n; ++i ){
+    const auto w = vec_weights[i];
+    sum_w += w;
+    const double x = vec_x[i];
+    const double y = vec_y[i];
+    for( auto harm : harmonics ){
+      if( harm == 1 ){
+        qvec[harm].x += w * x;
+        qvec[harm].y += w * y;
+      } else {
+        const auto phi = std::atan2( y, x );
+        qvec[harm].x += w * std::cos( harm * phi );
+        qvec[harm].y += w * std::sin( harm * phi );
+      }
+      qvec[harm].n_entries += std::fabs( w ) > std::numeric_limits<double>::epsilon() ? 1 : 0;
+    }
+  }
+  if( std::fabs( sum_w ) < std::numeric_limits<double>::epsilon() )
+    return qvec;
+  for( auto& [harm, component] : qvec ){
+    component.x /= sum_w;
+    component.y /= sum_w;
+  }
+  return qvec;
+}
+
 // For each row of weights builds a q-vector from module positions (x, y),
 // normalized by the sum of weights in that row.  The result has one entry per
 // row and can be consumed as a uvector_t.
@@ -93,30 +127,8 @@ inline const auto u_vector_from_positions( const std::vector<size_t>& harmonics 
   return [harmonics]( x_vec_t vec_x, y_vec_t vec_y, weights_vec_t vec_weights_rows ){
     auto result = uvector_t{};
     result.reserve( vec_weights_rows.size() );
-    for( const auto& row : vec_weights_rows ){
-      auto qvec = qvector_t{};
-      auto sum_w = double{};
-      const auto n = std::min( { row.size(), vec_x.size(), vec_y.size() } );
-      for( auto i=size_t{0}; i<n; ++i ){
-        const auto w = row[i];
-        sum_w += w;
-        const auto phi = std::atan2(
-            static_cast<double>( vec_y[i] ),
-            static_cast<double>( vec_x[i] ) );
-        for( auto harm : harmonics ){
-          qvec[harm].x += w * std::cos( harm * phi );
-          qvec[harm].y += w * std::sin( harm * phi );
-          qvec[harm].n_entries += std::fabs( w ) > std::numeric_limits<double>::epsilon() ? 1 : 0;
-        }
-      }
-      if( std::fabs( sum_w ) >= std::numeric_limits<double>::epsilon() ){
-        for( auto& [harm, component] : qvec ){
-          component.x /= sum_w;
-          component.y /= sum_w;
-        }
-      }
-      result.push_back( std::move( qvec ) );
-    }
+    for( const auto& row : vec_weights_rows )
+      result.push_back( position_qvector( vec_x, vec_y, row, harmonics ) );
     return result;
   };
 }
@@ -126,28 +138,7 @@ inline const auto u_vector_from_positions( const std::vector<size_t>& harmonics 
 template<typename x_vec_t, typename y_vec_t, typename w_vec_t>
 inline const auto q_vector_from_positions( const std::vector<size_t>& harmonics ){
   return [harmonics]( x_vec_t vec_x, y_vec_t vec_y, w_vec_t vec_weights ){
-    auto qvec = qvector_t{};
-    auto sum_w = double{};
-    const auto n = std::min( { vec_weights.size(), vec_x.size(), vec_y.size() } );
-    for( auto i=size_t{0}; i<n; ++i ){
-      const auto w = vec_weights[i];
-      sum_w += w;
-      const auto phi = std::atan2(
-          static_cast<double>( vec_y[i] ),
-          static_cast<double>( vec_x[i] ) );
-      for( auto harm : harmonics ){
-        qvec[harm].x += w * std::cos( harm * phi );
-        qvec[harm].y += w * std::sin( harm * phi );
-        qvec[harm].n_entries += std::fabs( w ) > std::numeric_limits<double>::epsilon() ? 1 : 0;
-      }
-    }
-    if( std::fabs( sum_w ) < std::numeric_limits<double>::epsilon() )
-      return qvec;
-    for( auto& [harm, component] : qvec ){
-      component.x /= sum_w;
-      component.y /= sum_w;
-    }
-    return qvec;
+    return position_qvector( vec_x, vec_y, vec_weights, harmonics );
   };
 }
 
